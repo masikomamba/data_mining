@@ -16,3 +16,17 @@ checkpoint1/build_report.py
 *.msi
 *.dll
 *.pyd
+checkpoint2/checkpoint2_outputs/
+checkpoint2/craigslist_pickup_sedan_cleaned.csv
+checkpoint2/cleaning_audit.csv
+checkpoint2/group_summary.csv
+checkpoint2/figures/price_mileage.png
+checkpoint2/build/
+checkpoint2/*.aux
+checkpoint2/*.log
+checkpoint2/*.out
+checkpoint2/*.fls
+checkpoint2/*.fdb_latexmk
+checkpoint2/*.synctex.gz
+checkpoint2/data/*.csv
+checkpoint2/data/*.zip
