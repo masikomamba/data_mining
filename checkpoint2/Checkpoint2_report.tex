@@ -78,314 +78,178 @@ drivetrain fixed?
 
 \section{Progress Against Proposal}
 
-After Checkpoint~1, we planned to fit the proposed mileage-by-vehicle-type regression,
-check sensitivity to questionable listings and repeated vehicles, and assess whether
-the price--mileage relationship was adequately represented by a straight line. We completed the regression, residual and influence diagnostics,
-filtering and vehicle-identifier checks, and five grouped train/test comparisons.
-The flattening seen in Checkpoint~1 motivated an additional quadratic model that lets
-each type's mileage slope vary with mileage.
+After Checkpoint~1, we planned to fit the mileage-by-type regression, investigate questionable and repeated listings, and check the constant-slope assumption. We completed those steps, added a type-specific mileage spline with flexible age adjustment, and evaluated five matched vehicle-group holdouts. This revision also uses vehicle-clustered inference, exact changes over 10,000-mile intervals, training-only preprocessing, and a matched usable-VIN comparison.
 
 \section{Method Implemented or Refined}
 
-\subsection*{Data and unit of analysis}
+\subsection*{Data, representation, and vehicle identifiers}
 
-We used the same April--May 2021 sample from Austin Reese's Kaggle
-\texttt{vehicles.csv}. The source contains 426,880 listings, of which
-130,566 have the exact labels \texttt{pickup} or \texttt{sedan} in the study period.
-We retained records with observed price, odometer, and model year within the
-Checkpoint~1 bounds of \$101--\$100,000, 1--400,000 miles, and 1900--2021, inclusive.
-The primary sample contains 119,016 unique listing IDs, with 40,481 pickups and
-78,535 sedans. Each observation represents a listing. The separate
-\texttt{truck} category falls outside the study definition of pickups.
+We used Austin Reese's Kaggle \texttt{vehicles.csv}: 426,880 listings, including 130,566 with the exact labels \texttt{pickup} or \texttt{sedan} in April--May 2021. The separate \texttt{truck} category is outside the study definition. Applying the Checkpoint~1 bounds of \$101--\$100,000, 1--400,000 miles, and model years 1900--2021 gives 119,016 unique listing IDs: 40,481 pickups and 78,535 sedans. Each observation remains a listing, rather than a unique vehicle.
 
-\subsection*{Feature representation and vehicle identifiers}
+We calculated age as 2021 minus model year and mileage in 10,000-mile units. Manufacturer, condition, transmission, and drivetrain enter as categorical indicators, retaining \texttt{unknown}. Full-sample fitting pools levels with fewer than 30 observations; this combines five manufacturer levels covering 46 listings. For holdouts, pooling, category encoding, and numerical scaling are learned from training rows only. The linear reference levels are sedan, Acura, excellent condition, automatic transmission, and four-wheel drive; reference-profile predictions below use a different, jointly observed covariate combination.
 
-We calculated age as 2021 minus model year, scaled odometer readings to units of
-10,000 miles, and multiplied that mileage measure by a pickup indicator. We encoded
-manufacturer, condition, transmission, and drivetrain as categorical indicators.
-We kept \texttt{unknown} as a separate level and pooled levels with fewer than
-30 observations. In this run, pooling combined five manufacturer levels covering
-46 listings. We audited the transformed data by type using quantiles, skewness,
-missing-category counts, and flags for questionable and unusual values.
+We recovered VINs and posting dates by listing ID, trimmed and uppercased VINs, and grouped plausible 17-character identifiers. Listings without a plausible VIN enter as separate inferred groups. We flagged VIN groups with inconsistent type, manufacturer, or year. These remain in the primary listing analysis, but the matched usable-VIN sensitivity comparison excludes them and contrasts all posts with the earliest post per VIN, breaking date ties by listing ID.
 
-We joined the raw vehicle identification number (VIN) to each cleaned record by
-listing ID. After trimming and uppercasing the value, we grouped records with the
-same plausible 17-character VIN. We assigned a separate group to each listing
-without a usable VIN. The resulting keys support grouped holdouts, clustered
-standard errors, and a refit with one listing per known VIN.
+\subsection*{Models and the quantity compared}
 
-\subsection*{Regression and comparison}
-
-Let \(m_i\) denote mileage in 10,000-mile units, \(P_i\) the pickup indicator,
-\(a_i\) age in years, and \(z_{ij}\) the categorical indicators. The adjusted
-ordinary least squares (OLS) model fits the asking price \(y_i\) in dollars as
+The adjusted linear OLS benchmark is
 \begin{equation*}
-  y_i=\beta_0+\beta_m m_i+\beta_P P_i+\delta(m_iP_i)
-      +\beta_a a_i+\sum_j\gamma_jz_{ij}+\varepsilon_i .
+ y_i=\beta_0+\beta_m m_i+\beta_P P_i+\delta(m_iP_i)
+     +\beta_a a_i+\sum_j\gamma_jz_{ij}+\varepsilon_i,
 \end{equation*}
-The sedan slope is \(\beta_m\), the pickup slope is \(\beta_m+\delta\), and their
-difference is \(\delta\). With two negative slopes, the proposal predicts
-\(\delta>0\). An unadjusted model omits age and the categorical indicators to show
-how the comparison changes after adjustment.
+where \(m_i\) is mileage per 10,000 miles, \(P_i\) indicates pickup, \(a_i\) is model-year age, and \(z_{ij}\) are categorical indicators. Sedan and pickup slopes are \(\beta_m\) and \(\beta_m+\delta\). With two declining slopes, the proposal predicts \(\delta>0\). An unadjusted model omits age and categorical controls.
 
-\subsection*{Inference, model checks, and validation}
+A quadratic benchmark adds mileage squared, its pickup interaction, and age squared. The spline extension fits separate cubic mileage curves by type and a shared cubic age curve. Fixed interior knots are 50,000, 100,000, 150,000, and 200,000 miles, and ages 5, 10, 20, and 30 years; basis bounds follow the cleaning scope. These knots are specified for this revision rather than estimated from held-out rows.
 
-We report HC3 confidence intervals and Wald tests for the two slopes and their
-difference, with classical and VIN-clustered comparisons. The two-sided test uses
-\(\delta=0\), and the proposal predicts \(\delta>0\).
+For nonlinear models, we compare the fitted price at \(m+1\) with that at \(m\), holding other inputs fixed. The pickup-minus-sedan contrast is the difference between those two finite changes. This answers the additional-10,000-mile question directly; local derivatives remain separately labeled quadratic diagnostics. Because age and categorical effects are additive, the mileage contrasts are invariant to the displayed profile within these specifications. That invariance imposes a common mileage pattern across control profiles and does not establish empirical overlap.
 
-We checked residuals, design rank, and influence. A nested model added \(m_i^2\),
-\(m_i^2 P_i\), and \(a_i^2\). We tested these terms jointly and differentiated the
-fitted curves for local slopes. We refit the linear model under alternate sample rules.
+\subsection*{Inference, diagnostics, and validation}
 
-Each of five splits (seeds 11, 21, 31, 41, 51) held out 20\% of vehicle groups.
-Rare levels were pooled using full-sample counts, then encoding and fitting used
-training data. The log-price model used a training-set smearing factor. We compared
-mean absolute error (MAE), root mean squared error (RMSE), and test \(R^2\) in held-out data.
+Primary intervals and Wald tests cluster errors by inferred vehicle group, using a large-sample normal approximation and the finite-cluster covariance correction. HC3 and classical OLS inference are comparisons. Clustering permits within-known-VIN dependence, but cannot identify repeated vehicles with missing VINs or eliminate seller/geographic dependence and confounding.
+
+We inspect residual trends, variance, shape, rank, collinearity, and influence, then refit under alternative sample rules. Five matched splits (seeds 11, 21, 31, 41, 51) hold out 20\% of inferred vehicle groups, without overlap in known VINs. The log-price model uses a training-set smearing factor for dollar predictions. We compare dollar MAE, RMSE, \(R^2\), and calibration by type and mileage band. Repeated holdouts are internal validation after exploratory model development; their standard deviations are not confidence intervals or external validation.
 
 \section{Preliminary Results}
 
-\subsection*{Data quality after Checkpoint 1 cleaning}
+\subsection*{Data quality and the adjusted linear benchmark}
 
-Condition was unknown for 35.50\% of pickups and 28.73\% of sedans.
-Prices at or below \$500 were more common among sedans (2.10\% versus 0.33\%).
-Pickup mileage had a wider interquartile range (104,285 versus 84,833 miles).
-Of 119,016 unique listings, 85,244 had plausible VINs and 63,100 belonged to
-12,426 repeated VIN groups. Repetition was more common among pickups
-(65.83\% of listings versus 46.41\% of sedan listings).
+Condition is unknown for 35.50\% of pickups and 28.73\% of sedans. Prices at or below \$500 are more frequent among sedans (2.10\% versus 0.33\%). Of 119,016 listings, 85,244 have plausible VINs and 63,100 belong to 12,426 repeated-VIN groups. Repetition is more common among pickups (65.83\% versus 46.41\%). Twenty-five VIN groups contain inconsistent attributes, affecting 116 listings. The full sample has 68,342 inferred vehicle groups; 33,772 listings lack a plausible VIN.
 
-\subsection*{Adjustment reverses the linear comparison}
-
-Adjustment reversed the slope difference from \posnum{\$109.69}
-to \negnum{\$104.46} per 10,000 miles (Table~\ref{tab:primary}). The adjusted
-HC3 95\% interval excludes zero (two-sided \(p=9.03\times10^{-29}\)).
-The one-sided \(p\)-value for a positive difference rounded to 1.0000.
-In the adjusted linear model, pickup prices decline more steeply.
+Adjustment reverses the linear contrast from \posnum{\$109.69} to \negnum{\$104.46} per 10,000 miles (Table~\ref{tab:primary}). Its clustered two-sided \(p=0.000125\); the one-sided \(p\) for the proposal's positive contrast is 0.99994. In this linear specification, pickup asking prices have the more negative adjusted dollar slope.
 
 \begin{table}[H]
-\caption{Linear OLS slopes and slope contrasts in dollars per 10,000 miles.}
+\caption{Linear benchmark slopes in dollars per 10,000 miles.}
 \label{tab:primary}
-\small
-\renewcommand{\arraystretch}{1.14}
+\small\renewcommand{\arraystretch}{1.14}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
-\textbf{Quantity} & \textbf{Unadjusted} & \textbf{Adjusted} &
-\textbf{Adjusted HC3 95\% CI} \\
+\textbf{Quantity} & \textbf{Unadjusted} & \textbf{Adjusted} & \textbf{Adjusted clustered 95\% CI} \\
 \midrule
-Sedan slope & \negnum{1,250.77} & \negnum{832.40} &
-  \confint{\negnum{848.14}}{\negnum{816.67}} \\
-Pickup slope & \negnum{1,141.08} & \negnum{936.87} &
-  \confint{\negnum{955.86}}{\negnum{917.87}} \\
-\textbf{Pickup minus sedan} & \posnum{109.69} & \textbf{\negnum{104.46}} &
-  \confint{\negnum{122.86}}{\negnum{86.07}} \\
+Sedan slope & \negnum{1,250.77} & \negnum{832.40} & \confint{\negnum{856.16}}{\negnum{808.65}} \\
+Pickup slope & \negnum{1,141.08} & \negnum{936.87} & \confint{\negnum{984.36}}{\negnum{889.38}} \\
+\textbf{Pickup minus sedan} & \posnum{109.69} & \textbf{\negnum{104.46}} & \confint{\negnum{157.84}}{\negnum{51.08}} \\
 \bottomrule
 \end{tabular*}
-\tabnote{The classical OLS 95\% CI for the adjusted contrast is
-\confint{\negnum{120.76}}{\negnum{88.17}}.}
+\tabnote{Clustering increases the adjusted contrast SE from \$9.39 (HC3) to \$27.23. The HC3 contrast interval is [\negnum{122.86}, \negnum{86.07}].}
 \end{table}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=.81\linewidth]{03_adjusted_linear_predictions.png}
-\caption{Observed prices (3,000 sampled per type before the mileage display cutoff)
-and adjusted fits for a seven-year-old Ford in good condition with automatic transmission
-and front-wheel drive. Shading shows pointwise 95\% HC3 intervals for the mean.}
+\includegraphics[width=.82\linewidth]{03_adjusted_linear_predictions.png}
+\caption{Points are sampled listings with varying characteristics; lines are adjusted predictions for a ten-year-old Ford in excellent condition, automatic transmission, and rear-wheel drive. The display is restricted to the shared profile's central mileage range. Bands are pointwise 95\% vehicle-clustered intervals for the mean, not prediction intervals.}
 \label{fig:linear}
 \end{figure}
 
-\newpage
+The displayed profile occurs in 19 pickup listings (15 inferred groups) and 18 sedan listings (18 groups), excluding conflicting VINs. Its shared 5th--95th percentile mileage range is approximately 79,156--162,102 miles. This is limited support: each 100,000--110,000 and 150,000--160,000 interval contains only one inferred group per type at the exact profile. The 50,000--60,000 interval contains none and lies outside that central range.
 
-\subsection*{Linear model diagnostics}
+\subsection*{Nonlinear changes and model limitations}
 
-We used Breusch--Pagan to test whether residual variance was constant across
-the selected predictors. Jarque--Bera uses residual skewness and kurtosis to check
-normality, an assumption for exact classical \(t\) inference along with independent
-errors of constant variance. Both tests gave \(p<0.0001\). Their usual reference
-distributions rely on independence, so repeated listings warrant caution.
+The linear design is full rank (52 columns), with an interaction VIF of 3.89. Residual means vary systematically with mileage. Breusch--Pagan and Jarque--Bera give \(p<0.0001\); these are descriptive diagnostics here because their usual reference distributions assume independence. The clustered joint quadratic Wald statistic is \(\chi^2(3)=3{,}197.42\), \(p<0.0001\), challenging the straight-line specification.
 
-HC3 allows unequal error variance and uses a large-sample approximation under
-independence across listings. As a sensitivity check, VIN-clustered inference allows
-errors to be correlated within known VINs and relies on independence across the
-inferred groups. The adjusted fit improved in-sample \(R^2\) from 0.517 to 0.647.
-The design had full rank (52 columns),
-with an interaction variance inflation factor of 3.89. Mean sedan residuals went
-from \negnum{\$2,025} at 80,000--100,000 miles to \posnum{\$4,047} at
-200,000--220,000 miles, consistent with the flattening seen in Checkpoint~1.
-
-\subsection*{The slope difference varies with mileage}
-
-The joint HC3 Wald test asks whether all three quadratic coefficients are zero
-together, the restriction that reduces the quadratic model to the linear one.
-Using the same large-sample assumptions as the HC3 slope tests, it gave
-\(\chi^2(3)=7{,}069.71\), \(p<0.0001\). Adjusted \(R^2\) increased from 0.646
-to 0.699. In the quadratic fit, the sedan curve flattens more
-sharply than the pickup curve. At 50,000 miles, the fitted pickup slope is
-\$169 less negative than the sedan slope per 10,000 miles. At 100,000 miles,
-the pickup slope is about \$157 more negative (Table~\ref{tab:local}).
-The contrast is \(\delta+2\kappa m\), where \(\kappa\) is the coefficient on
-\(m_i^2P_i\) in the quadratic model. It crosses zero near 76,000 miles.
+The spline design is also full rank (70 columns; condition number 384.22), with in-sample \(R^2=0.716\). Its exact finite changes differ substantially by mileage (Table~\ref{tab:finite}). At 100,000--110,000 miles both fitted changes are negative and the pickup change is about \$1,046 more negative. At 150,000--160,000 miles the sedan change is near zero (\posnum{\$30.33}, CI [\negnum{\$4.43}, \posnum{\$65.09}]); it should not be described confidently as a decline.
 
 \begin{table}[H]
-\caption{Local quadratic slopes in dollars per 10,000 miles.}
-\label{tab:local}
-\small
-\renewcommand{\arraystretch}{1.14}
+\caption{Spline-predicted changes over complete 10,000-mile intervals, in dollars.}
+\label{tab:finite}
+\small\renewcommand{\arraystretch}{1.14}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-\textbf{Mileage} & \textbf{Sedan} & \textbf{Pickup} & \textbf{Pickup minus sedan} &
-\textbf{HC3 95\% CI for difference} \\
+\textbf{Interval (miles)} & \textbf{Sedan} & \textbf{Pickup} & \textbf{Pickup minus sedan} & \textbf{Clustered 95\% CI} \\
 \midrule
-50,000  & \negnum{864.01} & \negnum{695.22} & \posnum{168.79} &
-  \confint{\posnum{135.82}}{\posnum{201.77}} \\
-100,000 & \negnum{501.48} & \negnum{657.98} & \negnum{156.50} &
-  \confint{\negnum{175.00}}{\negnum{138.00}} \\
-150,000 & \negnum{138.95} & \negnum{620.75} & \negnum{481.80} &
-  \confint{\negnum{502.64}}{\negnum{460.96}} \\
-200,000 & \posnum{223.58} & \negnum{583.52} & \negnum{807.10} &
-  \confint{\negnum{844.02}}{\negnum{770.17}} \\
+50,000--60,000$^*$ & \negnum{887.00} & \negnum{99.65} & \posnum{787.35} & \confint{\posnum{570.28}}{\posnum{1,004.43}} \\
+100,000--110,000 & \negnum{192.68} & \negnum{1,238.46} & \negnum{1,045.78} & \confint{\negnum{1,187.81}}{\negnum{903.75}} \\
+150,000--160,000 & \posnum{30.33} & \negnum{572.76} & \negnum{603.09} & \confint{\negnum{737.29}}{\negnum{468.89}} \\
 \bottomrule
 \end{tabular*}
-\tabnote{Slopes are derivatives at the indicated mileage, scaled to 10,000-mile
-units. Intervals are pointwise.}
+\tabnote{Intervals are pointwise and conditional on this spline specification. $^*$Exploratory model contrast outside the displayed profile's shared central mileage range. The other intervals also have sparse exact-profile support (one inferred group per type).}
 \end{table}
 
-At 200,000 miles the quadratic sedan derivative is positive. There are 1,033 sedans
-in the 200,000--220,000-mile bin versus 9,996 in the 80,000--100,000-mile bin.
-The fitted upturn calls for
-checking functional form and vehicle mix in the upper tail before interpreting
-that slope as a market pattern.
+\begin{figure}[H]
+\centering
+\includegraphics[width=.78\linewidth]{09_spline_finite_10000_mile_contrasts.png}
+\caption{Spline contrast between pickup and sedan finite changes. The low-mileage comparison is flagged as outside the reference profile's shared central mileage range. Range overlap in the other intervals does not imply dense conditional support.}
+\label{fig:finite}
+\end{figure}
+
+The low-mileage spline pickup change has an interval spanning zero (\negnum{\$306.21} to \posnum{\$106.91}). More generally, this unrestricted dollar model gives 2,469 negative fitted prices in the full sample. Remaining residual structure, sparse conditional support, and the sensitivity of curve shape to specification prevent treating the spline as a validated depreciation law. Confidence intervals condition on the selected basis and omit model-selection uncertainty.
 
 \subsection*{Performance on held-out vehicle groups}
 
-The adjusted quadratic fit had the lowest test RMSE in every split and reduced
-mean RMSE by \$633 (7.7\%) relative to adjusted linear OLS. It also improved
-mean MAE and test \(R^2\) (Table~\ref{tab:validation}). At 100,000 miles its
-pickup-minus-sedan dollar slope difference ranged from \negnum{\$181.89} to
-\negnum{\$141.48} across the five training sets. The adjusted linear difference
-also stayed negative, from \negnum{\$132.66} to \negnum{\$88.02}.
+The spline has the lowest test RMSE in every matched split. Its mean RMSE is \$853 (10.4\%) lower than adjusted linear OLS and \$221 lower than the quadratic model (Table~\ref{tab:validation}). The spline pickup-minus-sedan change over 100,000--110,000 miles ranges from \negnum{\$1,093.69} to \negnum{\$1,034.19} across training sets. This supports internal predictive stability, rather than proving the conditional contrast is unbiased.
 
 \begin{table}[H]
-\caption{Test performance across five splits grouped by vehicle.}
+\caption{Dollar-scale held-out performance: mean $\pm$ SD across five matched grouped splits.}
 \label{tab:validation}
-\small
-\renewcommand{\arraystretch}{1.14}
+\small\renewcommand{\arraystretch}{1.14}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 \textbf{Model} & \textbf{MAE (\$)} & \textbf{RMSE (\$)} & \textbf{\(R^2\)} \\
 \midrule
 Unadjusted linear & \(6{,}757\pm114\) & \(9{,}535\pm138\) & \(0.519\pm0.009\) \\
 Adjusted linear & \(5{,}557\pm81\) & \(8{,}187\pm67\) & \(0.645\pm0.005\) \\
-Adjusted log-price & \(5{,}421\pm168\) & \(8{,}189\pm206\) & \(0.645\pm0.021\) \\
-\textbf{Adjusted quadratic} & \(5{,}054\pm99\) & \(7{,}554\pm117\) &
-  \(0.698\pm0.006\) \\
+Adjusted log-price & \(5{,}421\pm168\) & \(8{,}189\pm206\) & \(0.645\pm0.020\) \\
+Adjusted quadratic & \(5{,}056\pm99\) & \(7{,}555\pm118\) & \(0.698\pm0.006\) \\
+\textbf{Adjusted spline} & \(4{,}890\pm113\) & \(7{,}334\pm119\) & \(0.715\pm0.005\) \\
 \bottomrule
 \end{tabular*}
-\tabnote{Entries are mean \(\pm\) standard deviation across the five splits. All
-prediction errors use the original dollar scale. The log-price model estimates
-its slope contrast in log-price units.}
+\tabnote{Training-only preprocessing and matched inferred-vehicle splits are used for every model. The log-price model is retransformed with its training-set smearing factor.}
 \end{table}
 
-\newpage
+Prediction quality remains unequal: spline mean test RMSE is \$9,351 for pickups versus \$6,112 for sedans. Mean residuals (observed minus predicted) are \posnum{\$323} and \negnum{\$52} in the 100,000--150,000-mile band, and \negnum{\$307} and \posnum{\$69} in the 150,000--200,000-mile band, respectively. Aggregate performance therefore does not establish calibration in every subgroup.
 
-\subsection*{Sensitivity to cleaning, influence, and listing repetition}
+\subsection*{Sensitivity to cleaning and vehicle weighting}
 
-Leverage and Cook's distance flagged 7,133 and 5,309 listings,
-respectively. We refit the adjusted linear model with alternative cleaning rules,
-after removing the top 1\% by Cook's distance, and with one listing per known VIN.
+Leverage and Cook's-distance flags identify 7,133 and 5,309 listings. These are diagnostic flags, not proof of erroneous observations. Alternative cleaning and influence restrictions retain negative linear contrasts, but the matched usable-VIN comparison reveals greater uncertainty about the estimand (Table~\ref{tab:sensitivity}).
 
 \begin{table}[H]
-\caption{Selected sensitivity checks for the adjusted linear slope contrast.
-Estimates and intervals are dollars per 10,000 miles.}
+\caption{Selected linear contrast sensitivities, in dollars per 10,000 miles.}
 \label{tab:sensitivity}
-\small
-\renewcommand{\arraystretch}{1.16}
+\small\renewcommand{\arraystretch}{1.14}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
-\textbf{Sample rule} & \textbf{Listings} & \textbf{Pickup minus sedan} & \textbf{HC3 95\% CI} \\
+\textbf{Sample rule} & \textbf{Listings} & \textbf{Pickup minus sedan} & \textbf{Clustered 95\% CI} \\
 \midrule
-Checkpoint 1 bounds (primary) & 119,016 & \negnum{104.46} &
-  \confint{\negnum{122.86}}{\negnum{86.07}} \\
-Conservative used-vehicle subset & 113,459 & \negnum{116.92} &
-  \confint{\negnum{133.24}}{\negnum{100.59}} \\
-Remove top 1\% by Cook's distance & 117,825 & \negnum{132.91} &
-  \confint{\negnum{149.63}}{\negnum{116.19}} \\
-First listing per known VIN & 68,342 & \negnum{486.14} &
-  \confint{\negnum{515.27}}{\negnum{457.01}} \\
-Relax price and mileage ceilings & 119,073 & \negnum{101.12} &
-  \confint{\negnum{119.95}}{\negnum{82.29}} \\
+Primary listing sample & 119,016 & \negnum{104.46} & \confint{\negnum{157.84}}{\negnum{51.08}} \\
+Conservative used-vehicle subset & 113,459 & \negnum{116.92} & \confint{\negnum{169.37}}{\negnum{64.47}} \\
+Remove top 1\% by Cook's distance & 117,825 & \negnum{132.91} & \confint{\negnum{185.26}}{\negnum{80.56}} \\
+Usable VINs: all posts & 85,128 & \posnum{2.86} & \confint{\negnum{64.60}}{\posnum{70.32}} \\
+Same VINs: earliest post per VIN & 34,545 & \negnum{508.21} & \confint{\negnum{549.67}}{\negnum{466.75}} \\
+Relax price/mileage ceilings & 119,073 & \negnum{101.12} & \confint{\negnum{154.92}}{\negnum{47.33}} \\
 \bottomrule
 \end{tabular*}
-\tabnote{The conservative subset required at least \$1,000 and 1,000 miles,
-age 1--30 years, and excluded listings marked new. The relaxed ceilings of
-\$150,000 and 450,000 miles admitted 57 more listings. The VIN refit kept the
-first row per plausible VIN and all rows without a usable VIN.}
+\tabnote{The conservative subset requires price at least \$1,000, mileage at least 1,000 miles, age 1--30, and condition other than new. Relaxed ceilings are \$150,000 and 450,000 miles. The matched VIN comparison excludes conflicting groups and compares the same 34,545 usable VINs; it excludes listings without usable VINs.}
 \end{table}
 
-All tested linear refits gave negative differences. Additional
-checks varied the minimum price, minimum mileage, age, and mileage cap, and excluded
-listings marked new. Keeping one listing per known VIN moved the estimate most and
-reduced the pickup share from 34.0\% to 26.2\%. On the full sample, clustering by
-VIN raised the standard error from \$9.39 to \$27.23 and widened the 95\% interval
-to \negnum{\$157.84} through \negnum{\$51.08}. The 33,772 listings without usable
-VINs entered as singletons, so some dependence may remain.
+Within the usable-VIN population, all-post weighting gives an inconclusive contrast, whereas earliest-post weighting gives a substantially negative one. Listing-weighted and vehicle-weighted analyses answer different questions; the result is not robust in magnitude or statistical conclusion to those choices. Restricting to usable VINs also changes the population and does not resolve missing-VIN selection.
 
 \section{Evaluation of the Original Hypothesis and Plan}
 
-Checkpoint~1 found higher asking prices for pickups and flattening at higher
-mileage. The new estimates show that higher price levels can coexist with
-steeper adjusted dollar declines. The direction predicted in the proposal
-appears at lower mileage in the quadratic fit. The adjusted linear model and
-estimates at 100,000 and 150,000 miles challenge a consistently smaller decline.
+The evidence challenges a consistently smaller adjusted dollar decline for pickups. The primary linear estimate is negative, and the more predictive spline gives a negative change contrast at 100,000--110,000 and 150,000--160,000 miles. The positive low-mileage spline contrast is exploratory and has poor exact-profile support. At 150,000--160,000 miles, the sedan change itself is not clearly a decline.
 
-Residual patterns and holdout performance favor revising the constant-slope
-assumption. Our estimates describe how asking prices vary across listings on
-Craigslist in April--May 2021. Trim, geography, seller characteristics, and
-unrecorded condition can still confound that association.
+We retain the original dollar-based question and linear benchmark, while allowing nonlinear relationships and reporting dependence-aware uncertainty. The spline improves internal prediction but still yields implausible prices and relies on additive control assumptions. The inconclusive usable-VIN all-post result, large weighting sensitivity, and missing characteristics prevent a universal conclusion about pickups versus sedans. These are cross-sectional Craigslist asking-price associations in April--May 2021, not realized sale prices or the same vehicle's causal depreciation. Trim, geography, seller behavior, and unrecorded condition may still confound the comparison.
 
 \section{Next-Step Plan or Revision}
 
-We will retain the dollar-based question and the linear benchmark, and revise the
-main comparison to allow the mileage slope to vary.
-
+The spline, matched VIN comparison, overlap audit, and training-only grouped validation are now implemented. The remaining work is interpretation and validation rather than presenting those tasks as future analyses.
 \begin{enumerate}
-\item Fit a type-specific mileage spline with flexible age adjustment. Check
-overlap and compare fitted dollar changes over 10,000-mile intervals beginning
-at 50,000, 100,000, and 150,000 miles, with clustered intervals.
-\item To assess the effect of repeated vehicles, compare all listings and one
-listing per VIN within the usable-VIN subset. Keep the earliest post per VIN,
-using listing ID to break ties.
-\item Compare models on matched grouped holdouts. Learn category pooling on
-training data and report MAE, RMSE, and mean residual by vehicle type and
-mileage band to check the ranges used in the final comparison.
+\item Report the linear benchmark and mileage-specific finite contrasts together, with clustered intervals, sparse-support flags, and listing-versus-vehicle weighting sensitivity. Preserve the distinction between a price change, a derivative, and a causal depreciation claim.
+\item Before a deployment or broad market claim, evaluate another time period or external sample and investigate implausible predictions and joint covariate support. Internal split stability alone is insufficient; shape-restricted or positive-price models merit evaluation rather than automatic adoption.
+\item Use the verified tables and figures for the final poster, emphasizing which conclusions survive the diagnostics and which remain conditional on specification, missing VINs, and sample weighting.
 \end{enumerate}
 
-
-\newpage
-
+\clearpage
 \subsection*{Sources and verification}
 
-\textbf{Dataset:} Austin Reese, Used Cars Dataset, Kaggle: \newline
+\textbf{Dataset:} Austin Reese, Used Cars Dataset, Kaggle:\newline
 \url{https://www.kaggle.com/datasets/austinreese/craigslist-carstrucks-data}.
-Download details and checksum are recorded in \texttt{checkpoint1/data/source.json}.
+Download details and checksum are in \texttt{checkpoint1/data/source.json}.
 
-\textbf{Project materials:} The \href{https://github.com/masikomamba/data_mining/blob/0ea7066/Team_research_Proposal.pdf}{team proposal} and
-\href{https://github.com/masikomamba/data_mining/blob/0ea7066/checkpoint1/Checkpoint1_report.pdf}{Checkpoint 1 report}
-document the original hypothesis and the cleaning rules.
+\textbf{Project materials:} The team research proposal and Checkpoint~1 report document the original hypothesis, sample definition, and cleaning rules. This report retains their five-section structure while incorporating the completed review refinements.
 
-\textbf{Analysis and verification:} The
-\href{https://github.com/masikomamba/data_mining/blob/0ea7066/checkpoint2/Checkpoint1_with_Checkpoint2_ran.ipynb}{executed notebook} and
-\href{https://github.com/masikomamba/data_mining/blob/0ea7066/checkpoint2/checkpoint2_outputs.zip}{results archive}
-are from repository commit \texttt{0ea7066}. To reproduce the analysis, place
-\texttt{vehicles.csv} beside the notebook or in its \texttt{data/} subdirectory
-and run the Checkpoint~1 cells followed by the Checkpoint~2 cells. The final
-cell exports the tables and figures. Export tables 01--04 cover the sample
-and encoding, 05--15 the linear models and diagnostics, 16--19 curvature and
-holdouts, and 20--21 sensitivity and validity limits.
+\textbf{Analysis and reproducibility:} The revised executed notebook is\newline\path{checkpoint2/Checkpoint1_with_Checkpoint2_ran.ipynb}; \path{checkpoint2_outputs.zip} contains raw-precision tables, figures, an evidence index, and \path{analysis_environment.json}. The run uses Python 3.12.14, NumPy 2.2.2, pandas 2.2.3, SciPy 1.15.2, statsmodels 0.14.5, Patsy 1.0.2, scikit-learn 1.7.2, and Matplotlib 3.10.1. The environment record and executable-code AST checksum are included in the archive.
 
-\textbf{Statistical methods:} MacKinnon and White (1985),
-\href{https://doi.org/10.1016/0304-4076(85)90158-7}{\emph{Journal of Econometrics}, 29(3), 305--325}
-(heteroskedasticity-consistent covariance estimates). Duan (1983),
-\href{https://doi.org/10.1080/01621459.1983.10478017}{\emph{Journal of the American Statistical Association}, 78(383), 605--610}
-(smearing retransformation).
+Open and run the notebook from the \texttt{checkpoint2/} directory, with the shared original source available at \texttt{checkpoint1/data/vehicles.csv}; the loader accepts \texttt{../checkpoint1/data/vehicles.csv} and the documented local data paths. Run Checkpoint~1 followed by Checkpoint~2 cells. The final cell packages the results. Tables 01--17 cover sample audits, linear inference, and quadratic diagnostics; 18--21 cover holdouts, sensitivity, and validity; 22--25 cover spline diagnostics and finite contrasts; 26--28 cover subgroup calibration and training-only preprocessing; 30--33 audit VIN conflicts, weighting, and profile support. Stored numerical underflow for an extremely small p-value is not an exact zero probability.
+
+\textbf{Statistical methods:} MacKinnon and White (1985), \href{https://doi.org/10.1016/0304-4076(85)90158-7}{\emph{Journal of Econometrics}, 29(3), 305--325} (HC3 comparison); Duan (1983), \href{https://doi.org/10.1080/01621459.1983.10478017}{\emph{Journal of the American Statistical Association}, 78(383), 605--610} (smearing retransformation). Primary inference uses cluster-robust covariance as implemented in the recorded statsmodels version.
 
 \end{document}
