@@ -1,0 +1,4 @@
+vin_group,listings,share_pct,pickup_pct,median_price,mean_price,median_odometer,median_age,condition_unknown_pct,drive_unknown_pct
+Missing/invalid VIN,33772,28.376,25.281,7990.0,11886.983,109000.0,11.0,19.978,11.003
+Repeated known VIN,63100,53.018,42.235,24441.0,24022.492,53560.5,5.0,32.561,30.475
+Unique known VIN,22144,18.606,23.903,11999.0,15857.957,91715.0,8.0,43.542,14.306

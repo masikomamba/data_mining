@@ -1,0 +1,31 @@
+seed,model,train_n,test_n,mae_USD,rmse_USD,r2
+11,1. CP2 Adjusted Linear,95409,23607,5658.3324,8270.1087,0.6448
+11,2. CP2 Adjusted Quadratic,95409,23607,5198.6507,7712.2336,0.6911
+11,3. Piecewise Mileage + Spline Age (Base),95409,23607,5146.667,7585.6066,0.7012
+11,4. Expanded Controls Linear,95409,23607,5185.7276,7523.3219,0.7061
+11,5. Expanded Controls + Piecewise + Spline Age,95409,23607,4652.5311,6810.7185,0.7591
+11,6. Natural Spline Mileage + Age (Base),95409,23607,5145.3804,7586.8194,0.7011
+21,1. CP2 Adjusted Linear,94862,24154,5628.0749,8138.1773,0.636
+21,2. CP2 Adjusted Quadratic,94862,24154,5066.8504,7455.0888,0.6945
+21,3. Piecewise Mileage + Spline Age (Base),94862,24154,4977.4846,7286.4531,0.7082
+21,4. Expanded Controls Linear,94862,24154,5102.2086,7410.2418,0.6982
+21,5. Expanded Controls + Piecewise + Spline Age,94862,24154,4451.5053,6564.9478,0.7631
+21,6. Natural Spline Mileage + Age (Base),94862,24154,4976.7594,7290.1078,0.7079
+31,1. CP2 Adjusted Linear,94918,24098,5517.7899,8249.9715,0.6479
+31,2. CP2 Adjusted Quadratic,94918,24098,5028.2247,7643.0139,0.6978
+31,3. Piecewise Mileage + Spline Age (Base),94918,24098,4965.7538,7494.7392,0.7094
+31,4. Expanded Controls Linear,94918,24098,5040.2159,7487.984,0.7099
+31,5. Expanded Controls + Piecewise + Spline Age,94918,24098,4469.4265,6724.8325,0.766
+31,6. Natural Spline Mileage + Age (Base),94918,24098,4962.1326,7492.6406,0.7095
+41,1. CP2 Adjusted Linear,95583,23433,5497.6204,8134.8856,0.6477
+41,2. CP2 Adjusted Quadratic,95583,23433,5053.6614,7532.1102,0.698
+41,3. Piecewise Mileage + Spline Age (Base),95583,23433,4991.5556,7423.5891,0.7066
+41,4. Expanded Controls Linear,95583,23433,5062.4447,7404.4675,0.7081
+41,5. Expanded Controls + Piecewise + Spline Age,95583,23433,4539.9337,6667.7866,0.7633
+41,6. Natural Spline Mileage + Age (Base),95583,23433,4996.9534,7423.129,0.7067
+51,1. CP2 Adjusted Linear,95561,23455,5478.8135,8141.9739,0.649
+51,2. CP2 Adjusted Quadratic,95561,23455,4917.4514,7434.7906,0.7073
+51,3. Piecewise Mileage + Spline Age (Base),95561,23455,4848.3612,7344.5611,0.7144
+51,4. Expanded Controls Linear,95561,23455,5064.8378,7474.1513,0.7042
+51,5. Expanded Controls + Piecewise + Spline Age,95561,23455,4459.6964,6693.0489,0.7628
+51,6. Natural Spline Mileage + Age (Base),95561,23455,4846.5887,7342.0768,0.7146

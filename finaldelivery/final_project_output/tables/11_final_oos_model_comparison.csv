@@ -1,0 +1,7 @@
+model,repeats,mean_MAE,sd_MAE,mean_RMSE,sd_RMSE,mean_R2,sd_R2
+1. CP2 Adjusted Linear,5,5556.1262,81.3827,8187.0234,67.0809,0.6451,0.0053
+2. CP2 Adjusted Quadratic,5,5052.9677,100.4908,7555.4474,119.8169,0.6977,0.006
+3. Piecewise Mileage + Spline Age (Base),5,4985.9644,106.3856,7426.9898,118.6443,0.708,0.0048
+4. Expanded Controls Linear,5,5091.0869,57.3973,7460.0333,51.3633,0.7053,0.0045
+5. Expanded Controls + Piecewise + Spline Age,5,4514.6186,84.7095,6692.2669,89.3047,0.7629,0.0025
+6. Natural Spline Mileage + Age (Base),5,4985.5629,106.7845,7426.9547,118.1285,0.708,0.0049

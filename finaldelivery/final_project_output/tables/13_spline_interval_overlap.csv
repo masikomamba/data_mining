@@ -1,0 +1,4 @@
+start_miles,end_miles,pickup_n,pickup_age_min,pickup_age_max,pickup_age_median,sedan_n,sedan_age_min,sedan_age_max,sedan_age_median,common_age_min,common_age_max,pickup_n_common_age_range,sedan_n_common_age_range
+50000,60000,1718,1.0,92.0,6.0,4099,1.0,92.0,6.0,1.0,92.0,1718,4099
+100000,110000,1624,1.0,81.0,8.0,4915,2.0,94.0,9.0,2.0,81.0,1623,4913
+150000,160000,1267,3.0,44.0,10.0,2799,2.0,54.0,13.0,3.0,44.0,1267,2797

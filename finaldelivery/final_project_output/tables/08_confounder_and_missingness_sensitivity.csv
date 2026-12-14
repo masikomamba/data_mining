@@ -1,0 +1,6 @@
+specification,n,params,adj_r2,rmse_USD,sedan_slope,pickup_slope,interaction,ci95_low,ci95_high,p_two_sided
+M1: CP2 Baseline (age + 4 controls),119016,52,0.6465,8201.5175,-832.4043,-936.8669,-104.4626,-122.8592,-86.0659,0.0
+"M2: + Vehicle Specs (fuel, cylinders, title)",119016,71,0.7015,7535.0762,-794.0134,-1123.8361,-329.8227,-347.9718,-311.6736,0.0
+M3: + Geography (state fixed effects),119016,121,0.7072,7462.3673,-783.6568,-1117.9664,-334.3095,-352.3468,-316.2723,0.0
+M4: Complete-case (known cond & drive) + Base,62318,50,0.6866,7021.4982,-776.7354,-886.8927,-110.1573,-133.1551,-87.1596,0.0
+M5: Complete-case + Expanded Controls,62318,118,0.7295,6519.8069,-736.6031,-1039.0002,-302.3972,-326.1798,-278.6145,0.0
